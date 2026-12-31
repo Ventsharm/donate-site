@@ -28,9 +28,9 @@ function revealPhoto(photo, source = photo ) {
     if (source.complete) return finish();
     // Let the native load event uncover the last corners immediately.
     animation = photo.animate([
-      {clipPath:'circle(5% at center)'},
-      {clipPath:'circle(44% at center)', offset:0.35},
-      {clipPath:'circle(69% at center)'}
+      {filter:'blur(7px)', clipPath:'circle(5% at center)'},
+      {filter:'blur(7px)', clipPath:'circle(44% at center)', offset:0.35},
+      {filter:'blur(7px)', clipPath:'circle(69% at center)'}
     ], {duration:3400, easing:'ease-out', fill:'both'});
   }
   source.addEventListener('load', finish);
