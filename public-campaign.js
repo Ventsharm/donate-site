@@ -10,68 +10,44 @@ async function json(name){const r=await fetch(PUBLIC+name,{cache:'no-cache',sign
 function token(){let t='';try{t=localStorage.getItem('giftmeBrowserTokenV1')||'';}catch{}if(!/^[A-Za-z0-9_-]{20,120}$/.test(t)){const b=new Uint8Array(24);crypto.getRandomValues(b);t=Array.from(b,x=>x.toString(16).padStart(2,'0')).join('');try{localStorage.setItem('giftmeBrowserTokenV1',t);}catch{}}return t;}
 function requestId(){if(crypto.randomUUID)return crypto.randomUUID();const b=new Uint8Array(16);crypto.getRandomValues(b);const h=Array.from(b,x=>x.toString(16).padStart(2,'0')).join('');return h.slice(0,8)+'-'+h.slice(8,12)+'-'+h.slice(12,16)+'-'+h.slice(16,20)+'-'+h.slice(20);}
 function amount(text){if(!/^\d{1,6}(\.\d{1,2})?$/.test(text))throw Error('Enter a donation of at least £1, using up to two decimal places.');const p=Math.round(Number(text)*100);if(!Number.isSafeInteger(p)||p<100||p>99999999)throw Error('Enter a valid donation amount.');return p;}
-function revealPhoto(photo, source = photo) {
+function revealPhoto(photo, source = photo ) {
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
-  if (motion.matches || !motion.addEventListener || !photo.animate || !window.IntersectionObserver ||
-      !window.ResizeObserver || !CSS.supports('clip-path','circle(0% at center)')) return;
+  if (source.complete || motion.matches || !photo.animate ||
+      !motion.addEventListener || !CSS.supports('clip-path','circle(0% at center)')) return;
 
-  const closed = {clipPath:'circle(0% at center)'};
-  const cover = photo.animate([closed,closed], {duration:1,fill:'both'});
-  const ring = document.createElement('span');
-  ring.setAttribute('aria-hidden','true');
-  ring.style.cssText = 'position:absolute;pointer-events:none;width:34px;height:34px;box-sizing:border-box;border-radius:50%;border:2px solid #93757542;border-top-color:#865358;z-index:1';
-  const parent = photo.parentElement;
-  if (getComputedStyle(parent).position === 'static') parent.style.position = 'relative';
-  parent.append(ring);
-  ring.animate([{transform:'rotate(0deg)'},{transform:'rotate(360deg)'}],{duration:800,iterations:Infinity});
-  function position() {
-    ring.hidden = !photo.offsetWidth || !photo.offsetHeight;
-    ring.style.left = photo.offsetLeft + photo.offsetWidth / 2 - 17 + 'px';
-    ring.style.top = photo.offsetTop + photo.offsetHeight / 2 - 17 + 'px';
+  let observer;
+  let animation;
+  function finish() {
+    observer?.disconnect();
+    animation?.cancel();
+    source.removeEventListener('load', finish);
+    source.removeEventListener('error', finish);
+    motion.removeEventListener('change', finish);
   }
-  const resize = new ResizeObserver(position);
-  resize.observe(photo);
-  resize.observe(parent);
-  position();
-
-  let timer;
-  let started = null;
-  const observer = new IntersectionObserver(entries => {
-    if (entries.some(entry => entry.isIntersecting)) {
+  function start() {
+    if (source.complete) return finish();
+    // Let the native load event uncover the last corners immediately.
+    animation = photo.animate([
+      {clipPath:'circle(5% at center)'},
+      {clipPath:'circle(44% at center)', offset:0.35},
+      {clipPath:'circle(69% at center)'}
+    ], {duration:3400, easing:'ease-out', fill:'both'});
+  }
+  source.addEventListener('load', finish);
+  source.addEventListener('error', finish);
+  motion.addEventListener('change', finish);
+  if (source.loading === 'lazy' && window.IntersectionObserver) {
+    observer = new IntersectionObserver(entries => {
+      if (!entries.some(entry => entry.isIntersecting)) return;
       observer.disconnect();
-      started = performance.now();
-      ready();
-    }
-  });
-  function stop() {
-    clearTimeout(timer);
-    observer.disconnect();
-    resize.disconnect();
-    ring.remove();
-    cover.cancel();
-    source.removeEventListener('load',ready);
-    source.removeEventListener('error',stop);
-    motion.removeEventListener('change',stop);
+      source.loading = 'eager';
+      start();
+    });
+    observer.observe(photo);
+  } else {
+    start();
   }
-  function ready() {
-    if (started === null || !source.complete) return;
-    if (!source.naturalWidth) return stop();
-    clearTimeout(timer);
-    timer = setTimeout(() => {
-      stop();
-      photo.animate([
-        {clipPath:'circle(0% at center)'},
-        {clipPath:'circle(7% at center)',offset:.13},
-        {clipPath:'circle(71% at center)'}
-      ],{duration:1250,easing:'cubic-bezier(.36,.04,.2,1)'});
-    },Math.max(0,550 - (performance.now() - started)));
-  }
-  observer.observe(photo);
-  source.addEventListener('load',ready);
-  source.addEventListener('error',stop);
-  motion.addEventListener('change',stop);
-  if (source.complete && !source.naturalWidth) stop();
-  return stop;
+  return finish;
 }
 
 let stopPhoto;
