@@ -2,6 +2,8 @@
 
 The Android app manages accounts and campaigns. This repository contains the public pages and assets used alongside the current native app.
 
+Canonical public website: `https://giftme.venshare.co.uk/`. Named campaigns use `https://giftme.venshare.co.uk/<slug>`; blank slugs retain the existing `donate.html?c=<uid>` fallback. Routing and static assets also support the previous GitHub Pages project path for old links. Payment protections remain server-side.
+
 ## Files retained and why
 
 | Files | Purpose |
